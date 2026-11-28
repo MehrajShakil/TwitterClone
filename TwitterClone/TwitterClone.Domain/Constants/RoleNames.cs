@@ -14,6 +14,7 @@ namespace TwitterClone.Domain.Constants
         public const string Admin = "Admin";
         public const string Moderator = "Moderator";
         public const string User = "User";
+        public const string SuperAdmin = "SuperAdmin";
     }
     public static class PermissionNames
     {

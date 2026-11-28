@@ -15,6 +15,8 @@ namespace TwitterClone.Infrastructure.Persistence.SeedData
         public static readonly Guid AdminRoleId = new Guid("dc85b434-de09-44e5-9ed1-5886e21421ae");
         public static readonly Guid ModeratorRoleId = new Guid("784c2c7c-f2a0-4050-b3f7-0b20e21d46e3");
         public static readonly Guid UserRoleId = new Guid("b6bbbcd6-0705-4373-bd09-d7df25cca2df");
+        public static readonly Guid SuperAdminRoleId = new Guid("ebbfaa00-d5f2-4a8c-a193-4638935923b8");
+
 
         // Permissions
         public static readonly Guid UsersReadPermissionId = new Guid("9f073bd3-26f4-45a7-92bc-3acac0bfe715");
@@ -28,6 +30,7 @@ namespace TwitterClone.Infrastructure.Persistence.SeedData
                 new { Id = AdminRoleId, Name = RoleNames.Admin, CreatedAt = SeedCreatedAt, CreatedBy = Guid.Empty },
                 new { Id = ModeratorRoleId, Name = RoleNames.Moderator, CreatedAt = SeedCreatedAt, CreatedBy = Guid.Empty },
                 new { Id = UserRoleId, Name = RoleNames.User, CreatedAt = SeedCreatedAt, CreatedBy = Guid.Empty },
+                new { Id = SuperAdminRoleId, Name = RoleNames.SuperAdmin, CreatedAt = DateTime.UtcNow, CreatedBy = Guid.Empty },
             };
         }
 
