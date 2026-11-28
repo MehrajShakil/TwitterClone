@@ -49,7 +49,7 @@
         public string Bio { get; set; } = string.Empty;
         public string? AvatarUrl { get; set; } = string.Empty;
 
-        public List<UserRole> UserRoles { get; set; }
+        public List<UserRole> UserRoles { get; set; } = new List<UserRole>();
 
         private List<Guid> _followers = new List<Guid>();
         private List<Guid> _inComingNotifications = new List<Guid>();
