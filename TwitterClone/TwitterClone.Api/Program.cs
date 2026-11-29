@@ -57,6 +57,15 @@ builder.Services
         };
     });
 
+builder.Services.AddAuthorization(options =>
+{
+    // One policy per permission: "the token has a permission claim with this value".
+    foreach (var permission in PermissionNames.All)
+    {
+        options.AddPolicy(permission, policy => policy.RequireClaim(PermissionNames.ClaimType, permission));
+    }
+});
+
 // Clean architecture layers: each layer registers its own services.
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
