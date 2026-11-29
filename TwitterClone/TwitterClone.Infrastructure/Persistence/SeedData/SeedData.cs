@@ -30,7 +30,7 @@ namespace TwitterClone.Infrastructure.Persistence.SeedData
                 new { Id = AdminRoleId, Name = RoleNames.Admin, CreatedAt = SeedCreatedAt, CreatedBy = Guid.Empty },
                 new { Id = ModeratorRoleId, Name = RoleNames.Moderator, CreatedAt = SeedCreatedAt, CreatedBy = Guid.Empty },
                 new { Id = UserRoleId, Name = RoleNames.User, CreatedAt = SeedCreatedAt, CreatedBy = Guid.Empty },
-                new { Id = SuperAdminRoleId, Name = RoleNames.SuperAdmin, CreatedAt = DateTime.UtcNow, CreatedBy = Guid.Empty },
+                new { Id = SuperAdminRoleId, Name = RoleNames.SuperAdmin, CreatedAt = SeedCreatedAt, CreatedBy = Guid.Empty },
             };
         }
 

@@ -1,4 +1,5 @@
-﻿using System;
+﻿using Microsoft.EntityFrameworkCore;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -27,12 +28,19 @@ namespace TwitterClone.Infrastructure.Repositories
 
         public Role? GetRoleByName(string name)
         {
-            return _context.Roles.SingleOrDefault(r => r.Name == name);
+            return _context.Roles
+                .Include(r => r.RolePermissions)
+                    .ThenInclude(rp => rp.Permission)
+                .SingleOrDefault(r => r.Name == name);
         }
 
         public List<Role> GetRoles()
         {
-            return _context.Roles.ToList();
+            return _context.Roles
+                .Include(r => r.RolePermissions)
+                    .ThenInclude(rp => rp.Permission)
+                .AsNoTracking()
+                .ToList();
         }
     }
 }
