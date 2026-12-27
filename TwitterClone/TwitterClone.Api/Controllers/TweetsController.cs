@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TwitterClone.Api.Extensions;
 using TwitterClone.Application.Dtos;
 using TwitterClone.Application.Interfaces;
 
@@ -52,16 +53,24 @@ namespace TwitterClone.Api.Controllers
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public IActionResult CreateTweet([FromBody] CreateTweetDto createTweetDto)
         {
-            var createdTweet = _tweetService.CreateTweet(createTweetDto);
+            var createdTweet = _tweetService.CreateTweet(User.GetUserId(), createTweetDto);
 
             if (createdTweet == null)
             {
                 // Content is already validated by [ApiController], so the only failure left is an unknown user.
-                return BadRequest($"User '{createTweetDto.UserId}' does not exist.");
+                return BadRequest($"User '{User.GetUserId()}' does not exist.");
             }
 
             return CreatedAtAction(nameof(GetTweetById), new { id = createdTweet.Id }, createdTweet);
         }
+
+        [HttpGet("feed")]
+        [ProducesResponseType(typeof(FeedPageDto), StatusCodes.Status200OK)]
+        public IActionResult GetFeed([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+        {
+            return Ok(_tweetService.GetFeed(page, pageSize));
+        }
+
 
         // PUT /api/tweets/{id}
         [HttpPut("{id}")]

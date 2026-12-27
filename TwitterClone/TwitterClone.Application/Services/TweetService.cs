@@ -27,14 +27,14 @@ namespace TwitterClone.Application.Services
             _retweetRepository = retweetRepository;
         }
 
-        public TweetDto? CreateTweet(CreateTweetDto createTweetDto)
+        public TweetDto? CreateTweet(Guid userId, CreateTweetDto createTweetDto)
         {
             if (!IsValidContent(createTweetDto.Content))
             {
                 return null;
             }
 
-            var user = _userRepository.GetUserById(createTweetDto.UserId);
+            var user = _userRepository.GetUserById(userId);
 
             if (user == null)
             {
@@ -109,6 +109,19 @@ namespace TwitterClone.Application.Services
         private static bool IsValidContent(string content)
         {
             return !string.IsNullOrWhiteSpace(content) && content.Length <= Tweet.MaxContentLength;
+        }
+
+        public FeedPageDto GetFeed(int page, int pageSize)
+        {
+            var tweets = _tweetRepository.GetFeed((page - 1) * pageSize, pageSize + 1); // one extra row tells us if there is a next page
+
+            return new FeedPageDto
+            {
+                Tweets = tweets.Take(pageSize).Select(t => t.ToDto()).ToList(),
+                Page = page,
+                PageSize = pageSize,
+                HasMore = tweets.Count > pageSize
+            };
         }
     }
 }
