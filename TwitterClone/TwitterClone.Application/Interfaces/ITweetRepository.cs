@@ -11,5 +11,6 @@ namespace TwitterClone.Application.Interfaces
         Tweet? GetTweetById(Guid id);
         List<Tweet> GetTweets();
         List<Tweet> GetTweetsByUserId(Guid userId);
+        List<Tweet> GetFeed(int skip, int take);
     }
 }
