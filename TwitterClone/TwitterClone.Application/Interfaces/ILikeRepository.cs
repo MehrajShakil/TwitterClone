@@ -11,5 +11,8 @@ namespace TwitterClone.Application.Interfaces
         Like? GetLikeById(Guid id);
         Like? GetLikeByUserAndTweet(Guid userId, Guid tweetId);
         List<Like> GetLikes(Guid? userId, Guid? tweetId);
+        int CountLikes(Guid tweetId);
+        Dictionary<Guid, int> CountLikes(List<Guid> tweetIds);
+        HashSet<Guid> GetLikedTweetIds(Guid userId, List<Guid> tweetIds);
     }
 }

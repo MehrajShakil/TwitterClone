@@ -12,19 +12,22 @@ namespace TwitterClone.Application.Services
         private readonly ILikeRepository _likeRepository;
         private readonly IBookmarkRepository _bookmarkRepository;
         private readonly IRetweetRepository _retweetRepository;
+        private readonly ICommentRepository _commentRepository;
 
         public TweetService(
             ITweetRepository tweetRepository,
             IUserRepository userRepository,
             ILikeRepository likeRepository,
             IBookmarkRepository bookmarkRepository,
-            IRetweetRepository retweetRepository)
+            IRetweetRepository retweetRepository,
+            ICommentRepository commentRepository)
         {
             _tweetRepository = tweetRepository;
             _userRepository = userRepository;
             _likeRepository = likeRepository;
             _bookmarkRepository = bookmarkRepository;
             _retweetRepository = retweetRepository;
+            _commentRepository = commentRepository;
         }
 
         public TweetDto? CreateTweet(Guid userId, CreateTweetDto createTweetDto)
@@ -47,63 +50,61 @@ namespace TwitterClone.Application.Services
             return createdTweet.ToDto();
         }
 
-        public TweetDto? GetTweetById(Guid id)
+        public TweetDto? GetTweetById(Guid currentUserId, Guid id)
         {
             var tweet = _tweetRepository.GetTweetById(id);
 
-            return tweet?.ToDto();
+            return tweet == null ? null : ToDtos(currentUserId, [tweet]).Single();
         }
 
-        public List<TweetDto> GetTweets(Guid? userId)
+        public TweetChangeResult UpdateTweet(
+            Guid currentUserId, Guid id, UpdateTweetDto updateTweetDto, out TweetDto? updatedTweet)
         {
-            var tweets = userId.HasValue
-                ? _tweetRepository.GetTweetsByUserId(userId.Value)
-                : _tweetRepository.GetTweets();
-
-            // Newest first, like a timeline.
-            return tweets
-                .OrderByDescending(t => t.CreatedAt)
-                .Select(t => t.ToDto())
-                .ToList();
-        }
-
-        public TweetDto? UpdateTweet(Guid id, UpdateTweetDto updateTweetDto)
-        {
-            if (!IsValidContent(updateTweetDto.Content))
-            {
-                return null;
-            }
-
+            updatedTweet = null;
             var tweet = _tweetRepository.GetTweetById(id);
 
             if (tweet == null)
             {
-                return null;
+                return TweetChangeResult.NotFound;
             }
 
+            if (tweet.UserId != currentUserId)
+            {
+                return TweetChangeResult.Forbidden;
+            }
+
+            // [ApiController] has already validated the content.
             tweet.Content = updateTweetDto.Content.Trim();
             tweet.MarkAsModified();
 
             _tweetRepository.UpdateTweet(tweet);
 
-            return tweet.ToDto();
+            updatedTweet = ToDtos(currentUserId, [tweet]).Single();
+            return TweetChangeResult.Done;
         }
 
-        public bool DeleteTweet(Guid id)
+        public TweetChangeResult DeleteTweet(Guid currentUserId, Guid id)
         {
             var tweet = _tweetRepository.GetTweetById(id);
 
             if (tweet == null)
             {
-                return false;
+                return TweetChangeResult.NotFound;
+            }
+
+            if (tweet.UserId != currentUserId)
+            {
+                return TweetChangeResult.Forbidden;
             }
 
             // Likes, bookmarks and retweets can't outlive the tweet they point at.
+            // Comments and their likes go too: the database cascades the delete.
             _likeRepository.DeleteLikesByTweetId(id);
             _bookmarkRepository.DeleteBookmarksByTweetId(id);
             _retweetRepository.DeleteRetweetsByTweetId(id);
 
-            return _tweetRepository.DeleteTweet(tweet);
+            _tweetRepository.DeleteTweet(tweet);
+            return TweetChangeResult.Done;
         }
 
         private static bool IsValidContent(string content)
@@ -111,17 +112,44 @@ namespace TwitterClone.Application.Services
             return !string.IsNullOrWhiteSpace(content) && content.Length <= Tweet.MaxContentLength;
         }
 
-        public FeedPageDto GetFeed(int page, int pageSize)
+        public List<TweetDto> GetTweets(Guid currentUserId, Guid? userId)
+        {
+            var tweets = userId.HasValue
+                ? _tweetRepository.GetTweetsByUserId(userId.Value)
+                : _tweetRepository.GetTweets();
+
+            return ToDtos(currentUserId, tweets.OrderByDescending(t => t.CreatedAt).ToList());
+        }
+
+        public FeedPageDto GetFeed(Guid currentUserId, int page, int pageSize)
         {
             var tweets = _tweetRepository.GetFeed((page - 1) * pageSize, pageSize + 1); // one extra row tells us if there is a next page
 
             return new FeedPageDto
             {
-                Tweets = tweets.Take(pageSize).Select(t => t.ToDto()).ToList(),
+                Tweets = ToDtos(currentUserId, tweets.Take(pageSize).ToList()),
                 Page = page,
                 PageSize = pageSize,
                 HasMore = tweets.Count > pageSize
             };
+        }
+
+        // Adds counts to many tweets with 3 queries in total (not 3 per tweet).
+        private List<TweetDto> ToDtos(Guid currentUserId, List<Tweet> tweets)
+        {
+            var ids = tweets.Select(t => t.Id).ToList();
+            var likeCounts = _likeRepository.CountLikes(ids);
+            var commentCounts = _commentRepository.CountComments(ids);
+            var likedIds = _likeRepository.GetLikedTweetIds(currentUserId, ids);
+
+            return tweets.Select(t =>
+            {
+                var dto = t.ToDto();
+                dto.LikeCount = likeCounts.GetValueOrDefault(t.Id);
+                dto.CommentCount = commentCounts.GetValueOrDefault(t.Id);
+                dto.LikedByMe = likedIds.Contains(t.Id);
+                return dto;
+            }).ToList();
         }
     }
 }

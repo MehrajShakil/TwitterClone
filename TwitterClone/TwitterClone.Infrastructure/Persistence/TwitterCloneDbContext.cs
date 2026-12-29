@@ -16,6 +16,10 @@ namespace TwitterClone.Infrastructure.Persistence
         public DbSet<Permission> Permissions { get; set; }
         public DbSet<UserRole> UserRoles { get; set; }
         public DbSet<RolePermission> RolePermissions { get; set; }
+        public DbSet<Like> Likes { get; set; }
+        public DbSet<Comment> Comments { get; set; }
+        public DbSet<CommentLike> CommentLikes { get; set; }
+
 
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)

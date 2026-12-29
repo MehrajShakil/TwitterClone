@@ -18,6 +18,7 @@ namespace TwitterClone.Application
             services.AddScoped<IRetweetService, RetweetService>();
             services.AddScoped<IRoleService, RoleService>();
             services.AddScoped<IAuthService, AuthService>();
+            services.AddScoped<ICommentService, CommentService>();
 
             return services;
         }

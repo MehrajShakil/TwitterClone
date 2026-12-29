@@ -4,9 +4,9 @@ namespace TwitterClone.Application.Interfaces
 {
     public interface ILikeService
     {
-        LikeDto? CreateLike(CreateLikeDto createLikeDto);
         LikeDto? GetLikeById(Guid id);
         List<LikeDto> GetLikes(Guid? userId, Guid? tweetId);
-        bool DeleteLike(Guid id);
+        LikeSummaryDto? LikeTweet(Guid userId, Guid tweetId);
+        LikeSummaryDto? UnlikeTweet(Guid userId, Guid tweetId);
     }
 }

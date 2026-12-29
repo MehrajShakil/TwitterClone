@@ -21,33 +21,6 @@ namespace TwitterClone.Application.Services
             _tweetRepository = tweetRepository;
         }
 
-        public LikeDto? CreateLike(CreateLikeDto createLikeDto)
-        {
-            var user = _userRepository.GetUserById(createLikeDto.UserId);
-            var tweet = _tweetRepository.GetTweetById(createLikeDto.TweetId);
-
-            if (user == null || tweet == null || !tweet.CanBeLiked())
-            {
-                return null;
-            }
-
-            // Liking the same tweet twice is a no-op: hand back the existing like.
-            var existingLike = _likeRepository.GetLikeByUserAndTweet(user.Id, tweet.Id);
-
-            if (existingLike != null)
-            {
-                return existingLike.ToDto();
-            }
-
-            var createdLike = _likeRepository.AddLike(new Like()
-            {
-                UserId = user.Id,
-                TweetId = tweet.Id
-            });
-
-            return createdLike.ToDto();
-        }
-
         public LikeDto? GetLikeById(Guid id)
         {
             var like = _likeRepository.GetLikeById(id);
@@ -63,16 +36,51 @@ namespace TwitterClone.Application.Services
                 .ToList();
         }
 
-        public bool DeleteLike(Guid id)
+        public LikeSummaryDto? LikeTweet(Guid userId, Guid tweetId)
         {
-            var like = _likeRepository.GetLikeById(id);
+            var user = _userRepository.GetUserById(userId);
+            var tweet = _tweetRepository.GetTweetById(tweetId);
 
-            if (like == null)
+            if (user == null || tweet == null || !tweet.CanBeLiked())
             {
-                return false;
+                return null;
             }
 
-            return _likeRepository.DeleteLike(like);
+            // Liking twice changes nothing.
+            if (_likeRepository.GetLikeByUserAndTweet(userId, tweetId) == null)
+            {
+                _likeRepository.AddLike(new Like { UserId = userId, TweetId = tweetId });
+            }
+
+            return Summary(userId, tweetId);
         }
+
+        public LikeSummaryDto? UnlikeTweet(Guid userId, Guid tweetId)
+        {
+            if (_tweetRepository.GetTweetById(tweetId) == null)
+            {
+                return null;
+            }
+
+            var like = _likeRepository.GetLikeByUserAndTweet(userId, tweetId);
+
+            if (like != null)
+            {
+                _likeRepository.DeleteLike(like);
+            }
+
+            return Summary(userId, tweetId);
+        }
+
+        private LikeSummaryDto Summary(Guid userId, Guid tweetId)
+        {
+            return new LikeSummaryDto
+            {
+                TargetId = tweetId,
+                LikeCount = _likeRepository.CountLikes(tweetId),
+                LikedByMe = _likeRepository.GetLikeByUserAndTweet(userId, tweetId) != null
+            };
+        }
+
     }
 }

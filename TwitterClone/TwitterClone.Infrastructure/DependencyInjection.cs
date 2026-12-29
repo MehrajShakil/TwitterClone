@@ -31,6 +31,7 @@ namespace TwitterClone.Infrastructure
             services.AddScoped<IBookmarkRepository, BookmarkRepository>();
             services.AddScoped<IFollowRepository, FollowRepository>();
             services.AddScoped<ILikeRepository, LikeRepository>();
+            services.AddScoped<ICommentRepository, CommentRepository>();
             services.AddScoped<IMessageRepository, MessageRepository>();
             services.AddScoped<INotificationRepository, NotificationRepository>();
             services.AddScoped<IRetweetRepository, RetweetRepository>();

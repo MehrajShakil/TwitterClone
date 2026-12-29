@@ -94,7 +94,7 @@ namespace TwitterClone.Application.Services
             // also removes the likes, bookmarks and retweets other users left on them.
             foreach (var tweet in _tweetRepository.GetTweetsByUserId(id))
             {
-                _tweetService.DeleteTweet(tweet.Id);
+                _tweetService.DeleteTweet(id, tweet.Id);
             }
 
             // Neither can the user's own activity and relationships.
