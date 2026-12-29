@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TwitterClone.Api.Extensions;
 using TwitterClone.Application.Dtos;
 using TwitterClone.Application.Interfaces;
 
@@ -46,36 +47,36 @@ namespace TwitterClone.Api.Controllers
             return Ok(like);
         }
 
-        // POST /api/likes
-        [HttpPost]
-        [ProducesResponseType(typeof(LikeDto), StatusCodes.Status201Created)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        public IActionResult CreateLike([FromBody] CreateLikeDto createLikeDto)
-        {
-            var createdLike = _likeService.CreateLike(createLikeDto);
-
-            if (createdLike == null)
-            {
-                return BadRequest("The user or the tweet does not exist, or the tweet cannot be liked.");
-            }
-
-            return CreatedAtAction(nameof(GetLikeById), new { id = createdLike.Id }, createdLike);
-        }
-
-        // DELETE /api/likes/{id}
-        [HttpDelete("{id}")]
-        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        // POST /api/tweets/{tweetId}/like
+        [HttpPost("/api/tweets/{tweetId:guid}/like")]
+        [ProducesResponseType(typeof(LikeSummaryDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
-        public IActionResult DeleteLike([FromRoute] Guid id)
+        public IActionResult LikeTweet([FromRoute] Guid tweetId)
         {
-            var isDeleted = _likeService.DeleteLike(id);
+            var summary = _likeService.LikeTweet(User.GetUserId(), tweetId);
 
-            if (isDeleted == false)
+            if (summary == null)
             {
                 return NotFound();
             }
 
-            return NoContent();
+            return Ok(summary);
+        }
+
+        // DELETE /api/tweets/{tweetId}/like
+        [HttpDelete("/api/tweets/{tweetId:guid}/like")]
+        [ProducesResponseType(typeof(LikeSummaryDto), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public IActionResult UnlikeTweet([FromRoute] Guid tweetId)
+        {
+            var summary = _likeService.UnlikeTweet(User.GetUserId(), tweetId);
+
+            if (summary == null)
+            {
+                return NotFound();
+            }
+
+            return Ok(summary);
         }
     }
 }

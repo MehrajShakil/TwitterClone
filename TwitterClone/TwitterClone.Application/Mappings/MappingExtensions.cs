@@ -152,5 +152,23 @@ namespace TwitterClone.Application.Mappings
                 Assignable = role.Name != RoleNames.SuperAdmin,
             };
         }
+
+        public static CommentDto ToDto(this Comment comment)
+        {
+            return new CommentDto
+            {
+                Id = comment.Id,
+                TweetId = comment.TweetId,
+                UserId = comment.UserId,
+                AuthorName = $"{comment.User?.FirstName} {comment.User?.LastName}".Trim(),
+                AuthorUsername = comment.User?.Username ?? string.Empty,
+                AuthorAvatarUrl = comment.User?.AvatarUrl,
+                Content = comment.Content,
+                CreatedAt = comment.CreatedAt
+            };
+        }
+
+
+
     }
 }

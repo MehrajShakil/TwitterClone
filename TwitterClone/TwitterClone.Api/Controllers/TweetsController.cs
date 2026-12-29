@@ -28,7 +28,7 @@ namespace TwitterClone.Api.Controllers
         [ProducesResponseType(typeof(List<TweetDto>), StatusCodes.Status200OK)]
         public IActionResult GetTweets([FromQuery] Guid? userId)
         {
-            return Ok(_tweetService.GetTweets(userId));
+            return Ok(_tweetService.GetTweets(User.GetUserId(), userId));
         }
 
         // GET /api/tweets/{id}
@@ -37,7 +37,7 @@ namespace TwitterClone.Api.Controllers
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public IActionResult GetTweetById([FromRoute] Guid id)
         {
-            var tweet = _tweetService.GetTweetById(id);
+            var tweet = _tweetService.GetTweetById(User.GetUserId(), id);
 
             if (tweet == null)
             {
@@ -68,7 +68,7 @@ namespace TwitterClone.Api.Controllers
         [ProducesResponseType(typeof(FeedPageDto), StatusCodes.Status200OK)]
         public IActionResult GetFeed([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
         {
-            return Ok(_tweetService.GetFeed(page, pageSize));
+            return Ok(_tweetService.GetFeed(User.GetUserId(), page, pageSize));
         }
 
 
@@ -76,33 +76,33 @@ namespace TwitterClone.Api.Controllers
         [HttpPut("{id}")]
         [ProducesResponseType(typeof(TweetDto), StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public IActionResult UpdateTweet([FromRoute] Guid id, [FromBody] UpdateTweetDto updateTweetDto)
         {
-            var tweet = _tweetService.UpdateTweet(id, updateTweetDto);
+            var result = _tweetService.UpdateTweet(User.GetUserId(), id, updateTweetDto, out var tweet);
 
-            if (tweet == null)
+            return result switch
             {
-                return NotFound();
-            }
-
-            return Ok(tweet);
+                TweetChangeResult.NotFound => NotFound(),
+                TweetChangeResult.Forbidden => Forbid(),
+                _ => Ok(tweet),
+            };
         }
 
         // DELETE /api/tweets/{id}
         [HttpDelete("{id}")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public IActionResult DeleteTweet([FromRoute] Guid id)
         {
-            var isDeleted = _tweetService.DeleteTweet(id);
-
-            if (isDeleted == false)
+            return _tweetService.DeleteTweet(User.GetUserId(), id) switch
             {
-                return NotFound();
-            }
-
-            return NoContent();
+                TweetChangeResult.NotFound => NotFound(),
+                TweetChangeResult.Forbidden => Forbid(),
+                _ => NoContent(),
+            };
         }
     }
 }
