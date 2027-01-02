@@ -10,15 +10,18 @@ namespace TwitterClone.Application.Services
         private readonly ICommentRepository _commentRepository;
         private readonly ITweetRepository _tweetRepository;
         private readonly IUserRepository _userRepository;
+        private readonly INotificationService _notificationService;
 
         public CommentService(
             ICommentRepository commentRepository,
             ITweetRepository tweetRepository,
-            IUserRepository userRepository)
+            IUserRepository userRepository,
+            INotificationService notificationService)
         {
             _commentRepository = commentRepository;
             _tweetRepository = tweetRepository;
             _userRepository = userRepository;
+            _notificationService = notificationService;
         }
 
         public List<CommentDto>? GetComments(Guid currentUserId, Guid tweetId)
@@ -55,6 +58,8 @@ namespace TwitterClone.Application.Services
             var comment = _commentRepository.AddComment(
                 new Comment(tweet.Id, user.Id, createCommentDto.Content.Trim()));
 
+            _notificationService.NotifyComment(comment, tweet.UserId);
+
             // Read it back so comment.User is loaded for the author fields.
             return _commentRepository.GetCommentById(comment.Id)!.ToDto();
         }
@@ -83,15 +88,17 @@ namespace TwitterClone.Application.Services
 
         public LikeSummaryDto? LikeComment(Guid userId, Guid commentId)
         {
-            if (_commentRepository.GetCommentById(commentId) == null ||
-                _userRepository.GetUserById(userId) == null)
+            var comment = _commentRepository.GetCommentById(commentId);
+
+            if (comment == null || _userRepository.GetUserById(userId) == null)
             {
                 return null;
             }
 
-            if (_commentRepository.GetCommentLike(commentId, userId) == null)
+            if (_commentRepository.GetCommentLike(commentId, userId) == null &&
+                _commentRepository.AddCommentLike(new CommentLike(commentId, userId)))
             {
-                _commentRepository.AddCommentLike(new CommentLike(commentId, userId));
+                _notificationService.NotifyLike(userId, comment.UserId, comment.TweetId, commentId);
             }
 
             return Summary(userId, commentId);
@@ -99,7 +106,9 @@ namespace TwitterClone.Application.Services
 
         public LikeSummaryDto? UnlikeComment(Guid userId, Guid commentId)
         {
-            if (_commentRepository.GetCommentById(commentId) == null)
+            var comment = _commentRepository.GetCommentById(commentId);
+
+            if (comment == null)
             {
                 return null;
             }
@@ -109,6 +118,7 @@ namespace TwitterClone.Application.Services
             if (commentLike != null)
             {
                 _commentRepository.DeleteCommentLike(commentLike);
+                _notificationService.RemoveLike(userId, comment.TweetId, commentId);
             }
 
             return Summary(userId, commentId);

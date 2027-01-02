@@ -131,12 +131,27 @@ namespace TwitterClone.Application.Mappings
             return new NotificationDto
             {
                 Id = notification.Id,
-                UserId = notification.UserId,
                 Type = notification.Type,
                 Message = notification.GetMessage(),
+                ActorName = $"{notification.TriggeredByUser?.FirstName} {notification.TriggeredByUser?.LastName}".Trim(),
+                ActorUsername = notification.TriggeredByUser?.Username ?? string.Empty,
+                ActorAvatarUrl = notification.TriggeredByUser?.AvatarUrl,
+                TweetId = notification.TweetId,
+                CommentId = notification.CommentId,
+                Preview = notification.Comment?.Content ?? notification.Tweet?.Content,
                 IsRead = notification.IsRead,
-                CreatedAt = notification.CreatedAt,
-                ModifiedAt = notification.ModifiedAt
+                CreatedAt = notification.CreatedAt
+            };
+        }
+
+        public static UserSummaryDto ToSummaryDto(this User user)
+        {
+            return new UserSummaryDto
+            {
+                Id = user.Id,
+                Name = $"{user.FirstName} {user.LastName}".Trim(),
+                Username = user.Username,
+                AvatarUrl = user.AvatarUrl
             };
         }
 

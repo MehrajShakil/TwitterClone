@@ -10,7 +10,7 @@ namespace TwitterClone.Application.Interfaces
         List<Comment> GetCommentsByTweetId(Guid tweetId);
         Dictionary<Guid, int> CountComments(List<Guid> tweetIds);
 
-        CommentLike AddCommentLike(CommentLike commentLike);
+        bool AddCommentLike(CommentLike commentLike); // false = already liked
         bool DeleteCommentLike(CommentLike commentLike);
         CommentLike? GetCommentLike(Guid commentId, Guid userId);
         int CountCommentLikes(Guid commentId);

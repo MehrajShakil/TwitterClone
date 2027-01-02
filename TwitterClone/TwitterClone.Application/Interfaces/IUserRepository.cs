@@ -10,6 +10,8 @@ namespace TwitterClone.Application.Interfaces
         User? GetUserById(Guid id);
         List<User> GetUsers();
         User? GetUserByEmail(string email);
+        List<User> GetUsersByUsernames(IEnumerable<string> usernames);
+        List<User> SearchUsers(string query, Guid excludedUserId, int take);
         void AddUserRole(UserRole userRole);
         void RemoveUserRole(UserRole userRole);
     }

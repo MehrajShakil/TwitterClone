@@ -14,11 +14,10 @@ namespace TwitterClone.Infrastructure.Repositories
             _context = context;
         }
 
-        public Like AddLike(Like like)
+        public bool AddLike(Like like)
         {
             _context.Likes.Add(like);
-            _context.SaveChangesIgnoringDuplicate(like);
-            return like;
+            return _context.SaveChangesIgnoringDuplicate(like);
         }
 
         // ExecuteDelete doesn't fail if another request already removed the row.

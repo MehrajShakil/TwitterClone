@@ -4,7 +4,7 @@ namespace TwitterClone.Application.Interfaces
 {
     public interface ILikeRepository
     {
-        Like AddLike(Like like);
+        bool AddLike(Like like); // false = already liked
         bool DeleteLike(Like like);
         int DeleteLikesByUserId(Guid userId);
         int DeleteLikesByTweetId(Guid tweetId);

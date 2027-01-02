@@ -45,11 +45,10 @@ namespace TwitterClone.Infrastructure.Repositories
                 .Select(g => new { TweetId = g.Key, Count = g.Count() })
                 .ToDictionary(x => x.TweetId, x => x.Count);
 
-        public CommentLike AddCommentLike(CommentLike commentLike)
+        public bool AddCommentLike(CommentLike commentLike)
         {
             _context.CommentLikes.Add(commentLike);
-            _context.SaveChangesIgnoringDuplicate(commentLike);
-            return commentLike;
+            return _context.SaveChangesIgnoringDuplicate(commentLike);
         }
 
         // ExecuteDelete doesn't fail if another request already removed the row.

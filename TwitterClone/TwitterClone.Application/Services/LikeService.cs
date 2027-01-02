@@ -10,15 +10,18 @@ namespace TwitterClone.Application.Services
         private readonly ILikeRepository _likeRepository;
         private readonly IUserRepository _userRepository;
         private readonly ITweetRepository _tweetRepository;
+        private readonly INotificationService _notificationService;
 
         public LikeService(
             ILikeRepository likeRepository,
             IUserRepository userRepository,
-            ITweetRepository tweetRepository)
+            ITweetRepository tweetRepository,
+            INotificationService notificationService)
         {
             _likeRepository = likeRepository;
             _userRepository = userRepository;
             _tweetRepository = tweetRepository;
+            _notificationService = notificationService;
         }
 
         public LikeDto? GetLikeById(Guid id)
@@ -47,9 +50,10 @@ namespace TwitterClone.Application.Services
             }
 
             // Liking twice changes nothing.
-            if (_likeRepository.GetLikeByUserAndTweet(userId, tweetId) == null)
+            if (_likeRepository.GetLikeByUserAndTweet(userId, tweetId) == null &&
+                _likeRepository.AddLike(new Like { UserId = userId, TweetId = tweetId }))
             {
-                _likeRepository.AddLike(new Like { UserId = userId, TweetId = tweetId });
+                _notificationService.NotifyLike(userId, tweet.UserId, tweetId);
             }
 
             return Summary(userId, tweetId);
@@ -67,6 +71,7 @@ namespace TwitterClone.Application.Services
             if (like != null)
             {
                 _likeRepository.DeleteLike(like);
+                _notificationService.RemoveLike(userId, tweetId);
             }
 
             return Summary(userId, tweetId);

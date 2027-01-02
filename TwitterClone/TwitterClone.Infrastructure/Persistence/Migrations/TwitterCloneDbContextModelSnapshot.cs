@@ -128,6 +128,61 @@ namespace TwitterClone.Infrastructure.Persistence.Migrations
                     b.ToTable("likes", (string)null);
                 });
 
+            modelBuilder.Entity("TwitterClone.Domain.Entities.Notification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CommentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CreatedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsRead")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ModifiedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TriggeredByUserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TweetId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CommentId");
+
+                    b.HasIndex("TriggeredByUserId");
+
+                    b.HasIndex("TweetId");
+
+                    b.HasIndex("UserId", "CreatedAt");
+
+                    b.ToTable("notifications", (string)null);
+
+                    b.HasDiscriminator<string>("Type").HasValue("Notification");
+
+                    b.UseTphMappingStrategy();
+                });
+
             modelBuilder.Entity("TwitterClone.Domain.Entities.Permission", b =>
                 {
                     b.Property<Guid>("Id")
@@ -442,6 +497,27 @@ namespace TwitterClone.Infrastructure.Persistence.Migrations
                     b.ToTable("UserRoles", (string)null);
                 });
 
+            modelBuilder.Entity("TwitterClone.Domain.Entities.CommentNotification", b =>
+                {
+                    b.HasBaseType("TwitterClone.Domain.Entities.Notification");
+
+                    b.HasDiscriminator().HasValue("Comment");
+                });
+
+            modelBuilder.Entity("TwitterClone.Domain.Entities.LikeNotification", b =>
+                {
+                    b.HasBaseType("TwitterClone.Domain.Entities.Notification");
+
+                    b.HasDiscriminator().HasValue("Like");
+                });
+
+            modelBuilder.Entity("TwitterClone.Domain.Entities.MentionNotification", b =>
+                {
+                    b.HasBaseType("TwitterClone.Domain.Entities.Notification");
+
+                    b.HasDiscriminator().HasValue("Mention");
+                });
+
             modelBuilder.Entity("TwitterClone.Domain.Entities.Comment", b =>
                 {
                     b.HasOne("TwitterClone.Domain.Entities.Tweet", "Tweet")
@@ -493,6 +569,36 @@ namespace TwitterClone.Infrastructure.Persistence.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("TwitterClone.Domain.Entities.Notification", b =>
+                {
+                    b.HasOne("TwitterClone.Domain.Entities.Comment", "Comment")
+                        .WithMany()
+                        .HasForeignKey("CommentId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("TwitterClone.Domain.Entities.User", "TriggeredByUser")
+                        .WithMany()
+                        .HasForeignKey("TriggeredByUserId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("TwitterClone.Domain.Entities.Tweet", "Tweet")
+                        .WithMany()
+                        .HasForeignKey("TweetId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("TwitterClone.Domain.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Comment");
+
+                    b.Navigation("TriggeredByUser");
+
+                    b.Navigation("Tweet");
                 });
 
             modelBuilder.Entity("TwitterClone.Domain.Entities.RolePermission", b =>

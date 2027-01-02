@@ -123,6 +123,24 @@ namespace TwitterClone.Application.Services
                 .ToList();
         }
 
+        // For the @mention suggestions.
+        public List<UserSummaryDto> SearchUsers(Guid currentUserId, string? query)
+        {
+            if (string.IsNullOrWhiteSpace(query))
+            {
+                return [];
+            }
+
+            return _userRepository.SearchUsers(query.Trim(), currentUserId, take: 5)
+                .Select(u => u.ToSummaryDto())
+                .ToList();
+        }
+
+        public bool IsUsernameTaken(string username, Guid? exceptUserId = null)
+        {
+            return _userRepository.GetUsersByUsernames([username.Trim()]).Any(u => u.Id != exceptUserId);
+        }
+
         public UserDto? UpdateUser(Guid id, UpdateUserDto updateUserDto)
         {
             var user = _userRepository.GetUserById(id);

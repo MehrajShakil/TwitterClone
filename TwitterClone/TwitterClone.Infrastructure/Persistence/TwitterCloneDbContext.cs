@@ -19,6 +19,7 @@ namespace TwitterClone.Infrastructure.Persistence
         public DbSet<Like> Likes { get; set; }
         public DbSet<Comment> Comments { get; set; }
         public DbSet<CommentLike> CommentLikes { get; set; }
+        public DbSet<Notification> Notifications { get; set; }
 
 
 

@@ -1,12 +1,14 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using TwitterClone.Api.Extensions;
 using TwitterClone.Application.Dtos;
 using TwitterClone.Application.Interfaces;
 
 namespace TwitterClone.Api.Controllers
 {
 
-    // api/notifications
+    // api/notifications - always the signed-in user's own notifications.
+    // There is no POST: the API creates them when someone likes, comments or mentions.
     [Route("api/[controller]")]
     [ApiController]
     [Authorize]
@@ -22,87 +24,48 @@ namespace TwitterClone.Api.Controllers
         }
 
 
-        // GET /api/notifications?userId={userId}&type={type}&isRead={isRead}
+        // GET /api/notifications?before={createdAt of the last one you have}
         [HttpGet]
-        [ProducesResponseType(typeof(List<NotificationDto>), StatusCodes.Status200OK)]
-        public IActionResult GetNotifications([FromQuery] Guid? userId, [FromQuery] string? type, [FromQuery] bool? isRead)
+        [ProducesResponseType(typeof(NotificationPageDto), StatusCodes.Status200OK)]
+        public IActionResult GetNotifications([FromQuery] DateTimeOffset? before)
         {
-            return Ok(_notificationService.GetNotifications(userId, type, isRead));
+            return Ok(_notificationService.GetNotifications(User.GetUserId(), before?.UtcDateTime));
         }
 
-        // GET /api/notifications/{id}
-        [HttpGet("{id}")]
-        [ProducesResponseType(typeof(NotificationDto), StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
-        public IActionResult GetNotificationById([FromRoute] Guid id)
+        // GET /api/notifications/unread-count
+        [HttpGet("unread-count")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        public IActionResult GetUnreadCount()
         {
-            var notification = _notificationService.GetNotificationById(id);
-
-            if (notification == null)
-            {
-                return NotFound();
-            }
-
-            return Ok(notification);
-        }
-
-        // POST /api/notifications
-        [HttpPost]
-        [ProducesResponseType(typeof(NotificationDto), StatusCodes.Status201Created)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        public IActionResult CreateNotification([FromBody] CreateNotificationDto createNotificationDto)
-        {
-            var createdNotification = _notificationService.CreateNotification(createNotificationDto);
-
-            if (createdNotification == null)
-            {
-                // The type is already validated by [ApiController], so the only failure left is an unknown user.
-                return BadRequest("The user, or the user who triggered the notification, does not exist.");
-            }
-
-            return CreatedAtAction(nameof(GetNotificationById), new { id = createdNotification.Id }, createdNotification);
+            return Ok(new { count = _notificationService.CountUnread(User.GetUserId()) });
         }
 
         // PATCH /api/notifications/{id}/read
-        [HttpPatch("{id}/read")]
-        [ProducesResponseType(typeof(NotificationDto), StatusCodes.Status200OK)]
+        [HttpPatch("{id:guid}/read")]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
-        public IActionResult MarkNotificationAsRead([FromRoute] Guid id)
+        public IActionResult MarkAsRead([FromRoute] Guid id)
         {
-            var notification = _notificationService.MarkNotificationAsRead(id);
-
-            if (notification == null)
-            {
-                return NotFound();
-            }
-
-            return Ok(notification);
+            return _notificationService.MarkAsRead(User.GetUserId(), id) ? NoContent() : NotFound();
         }
 
-        // PATCH /api/notifications/read-all?userId={userId}
+        // PATCH /api/notifications/read-all
         [HttpPatch("read-all")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        public IActionResult MarkAllNotificationsAsRead([FromQuery] Guid userId)
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
+        public IActionResult MarkAllAsRead()
         {
-            var updatedCount = _notificationService.MarkAllNotificationsAsRead(userId);
+            _notificationService.MarkAllAsRead(User.GetUserId());
 
-            return Ok(new { UserId = userId, UpdatedCount = updatedCount });
+            return NoContent();
         }
 
         // DELETE /api/notifications/{id}
-        [HttpDelete("{id}")]
+        [HttpDelete("{id:guid}")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public IActionResult DeleteNotification([FromRoute] Guid id)
         {
-            var isDeleted = _notificationService.DeleteNotification(id);
-
-            if (isDeleted == false)
-            {
-                return NotFound();
-            }
-
-            return NoContent();
+            return _notificationService.DeleteNotification(User.GetUserId(), id) ? NoContent() : NotFound();
         }
     }
 }

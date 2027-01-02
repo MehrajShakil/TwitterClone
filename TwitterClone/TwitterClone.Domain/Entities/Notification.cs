@@ -20,6 +20,16 @@ namespace TwitterClone.Domain.Entities
             set { _userId = value; }
         }
 
+        // The user who caused it. Null for system notifications.
+        public Guid? TriggeredByUserId { get; set; }
+        public User? TriggeredByUser { get; set; }
+
+        // What it is about. A comment notification has both: the comment and its tweet.
+        public Guid? TweetId { get; set; }
+        public Tweet? Tweet { get; set; }
+        public Guid? CommentId { get; set; }
+        public Comment? Comment { get; set; }
+
         public string Type
         {
             get { return _type; }
@@ -43,6 +53,7 @@ namespace TwitterClone.Domain.Entities
             return $"UserId: {_userId}, NotificationType: {_type}";
         }
 
+        // Reads on from the name of the user who caused it: "Ana Rahman" + "liked your tweet".
         public abstract string GetMessage();
     }
 }
