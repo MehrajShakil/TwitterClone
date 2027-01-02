@@ -71,6 +71,32 @@ namespace TwitterClone.Infrastructure.Repositories
             return userQueryable.SingleOrDefault();
 
         }
+
+        // Ignores case. Returns only the user rows, without roles.
+        public List<User> GetUsersByUsernames(IEnumerable<string> usernames)
+        {
+            var lowercase = usernames.Select(name => name.ToLowerInvariant()).ToList();
+
+            return _context.Users.AsNoTracking()
+                .Where(u => lowercase.Contains(u.Username.ToLower()))
+                .ToList();
+        }
+
+        // Users whose username, first name or last name starts with the query.
+        public List<User> SearchUsers(string query, Guid excludedUserId, int take)
+        {
+            var start = query.ToLowerInvariant();
+
+            return _context.Users.AsNoTracking()
+                .Where(u => u.Id != excludedUserId &&
+                            (u.Username.ToLower().StartsWith(start) ||
+                             u.FirstName.ToLower().StartsWith(start) ||
+                             u.LastName.ToLower().StartsWith(start)))
+                .OrderBy(u => u.Username)
+                .Take(take)
+                .ToList();
+        }
+
         public void AddUserRole(UserRole userRole)
         {
             _context.UserRoles.Add(userRole);

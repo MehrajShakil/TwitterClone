@@ -13,6 +13,7 @@ namespace TwitterClone.Application.Services
         private readonly IBookmarkRepository _bookmarkRepository;
         private readonly IRetweetRepository _retweetRepository;
         private readonly ICommentRepository _commentRepository;
+        private readonly INotificationService _notificationService;
 
         public TweetService(
             ITweetRepository tweetRepository,
@@ -20,7 +21,8 @@ namespace TwitterClone.Application.Services
             ILikeRepository likeRepository,
             IBookmarkRepository bookmarkRepository,
             IRetweetRepository retweetRepository,
-            ICommentRepository commentRepository)
+            ICommentRepository commentRepository,
+            INotificationService notificationService)
         {
             _tweetRepository = tweetRepository;
             _userRepository = userRepository;
@@ -28,6 +30,7 @@ namespace TwitterClone.Application.Services
             _bookmarkRepository = bookmarkRepository;
             _retweetRepository = retweetRepository;
             _commentRepository = commentRepository;
+            _notificationService = notificationService;
         }
 
         public TweetDto? CreateTweet(Guid userId, CreateTweetDto createTweetDto)
@@ -46,6 +49,8 @@ namespace TwitterClone.Application.Services
 
             var createdTweet = _tweetRepository.AddTweet(
                 new Tweet(user.Id, createTweetDto.Content.Trim()));
+
+            _notificationService.NotifyTweet(createdTweet);
 
             return createdTweet.ToDto();
         }
@@ -74,10 +79,12 @@ namespace TwitterClone.Application.Services
             }
 
             // [ApiController] has already validated the content.
+            var previousContent = tweet.Content;
             tweet.Content = updateTweetDto.Content.Trim();
             tweet.MarkAsModified();
 
             _tweetRepository.UpdateTweet(tweet);
+            _notificationService.NotifyTweet(tweet, previousContent);
 
             updatedTweet = ToDtos(currentUserId, [tweet]).Single();
             return TweetChangeResult.Done;

@@ -1,34 +1,26 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
 namespace TwitterClone.Domain.Entities
 {
     public sealed class CommentNotification : Notification
     {
-        public CommentNotification(Guid commentByUserId) : base("Comment")
+        // EF Core uses this one when it reads a row.
+        private CommentNotification() : base("Comment")
         {
-            CommentByUserId = commentByUserId;
         }
 
-        public Guid CommentByUserId { get; set; }
-
-        public void AddMessage(string message)
+        public CommentNotification(Guid commentByUserId) : base("Comment")
         {
-            Message = message;
+            TriggeredByUserId = commentByUserId;
         }
 
         public override string DescribeRecord()
         {
             var baseRecord = base.DescribeRecord();
-            return $"{baseRecord}, CommentByUserId: {CommentByUserId}";
+            return $"{baseRecord}, TriggeredByUserId: {TriggeredByUserId}";
         }
 
         public override string GetMessage()
         {
-            return $"User with ID {CommentByUserId} commented on your post.";
+            return "commented on your tweet";
         }
     }
 }

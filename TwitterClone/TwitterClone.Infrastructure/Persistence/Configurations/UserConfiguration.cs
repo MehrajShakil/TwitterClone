@@ -22,6 +22,9 @@ namespace TwitterClone.Infrastructure.Persistence.Configurations
             builder.Property(u => u.AvatarUrl).HasMaxLength(200);
 
             builder.HasIndex(u => u.Email).IsUnique();
+
+            // Usernames are unique too, ignoring case. EF Core can't describe an index on
+            // lower("Username"), so the AddNotificationsAndUniqueUsernames migration creates it with SQL.
         }
     }
 }

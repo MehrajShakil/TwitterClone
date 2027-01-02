@@ -49,6 +49,13 @@ namespace TwitterClone.Api.Data
 
                 var username = settings.Username.Trim();
 
+                if (context.Users.Any(u => u.Username.ToLower() == username.ToLower()))
+                {
+                    logger.LogError("The username {Username} is taken. Set a different SuperAdmin:Username.", username);
+                    context.SaveChanges(); // still save the demotions
+                    return;
+                }
+
                 user = new User
                 {
                     FirstName = settings.FirstName.Trim(),
